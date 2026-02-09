@@ -31,7 +31,7 @@ public class HttpRequestHandler implements Runnable {
 
     public HttpRequestHandler() {
         //TODO#1 requestQueue를 초기화 합니다. Java에서 Queue의 구현체인 LinkedList를 사용 합니다.
-        requestQueue = null;
+        requestQueue = new LinkedList<>();
     }
 
     public synchronized void addRequest(Socket client){
