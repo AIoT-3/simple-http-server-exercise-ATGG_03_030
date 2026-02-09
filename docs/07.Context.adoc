@@ -1,0 +1,74 @@
+= Context
+
+* Application이 실행되는 환경
+
+== Branch
+* 실습 : execise-simple-http-server-step7
+* 확인 : simple-http-server-step7
+
+== Context Interface
+
+[source,java]
+----
+public interface Context {
+    //Object를 등록합니다.
+    void setAttribute(String name, Object object);
+    //Object를 삭제합니다.
+    void removeAttribute(String name);
+    //Object를 얻습니다.
+    Object getAttribute(String name);
+}
+----
+
+== ContextHolder
+
+* 서로 다른 Thread에서 ContextHolder를 통해서 Context에 접근할 수 있습니다.
+* Singleton pattern 구현
+
+[source,java]
+----
+public class ContextHolder {
+    private static final Context context = new ApplicationContext();
+    private ContextHolder(){}
+    public static synchronized ApplicationContext getApplicationContext() {
+        return (ApplicationContext) context;
+    }
+}
+----
+
+== Context의 쓰임
+
+=== HttpService 
+* 요청 시 IndexHttpService, InfoHttpService 객체를 생성하고 실행하고 있습니다.
+
+[source,java]
+----
+if(httpRequest.getRequestURI().equals("/index.html")) {
+    HttpService indexHttpService = new IndexHttpService();
+    indexHttpService.service(httpRequest, httpResponse);
+}else if(httpRequest.getRequestURI().equals("/info.html")) {
+    HttpService infoHttpService = new InfoHttpService();
+    infoHttpService.service(httpRequest, httpResponse);
+}
+----
+
+* IndexHttpService, InfoHttpService을 어딘가에 한 번 생성해서 저장한다면(공유할 수 있다면) 100번을 요청하더라도 한 번 생성된 객체를 Singleton처럼 사용할 수 있으니 더욱 효율적으로 관리할 수 있습니다.
+
+* Context에 등록하고 Context에 등록된 객체를 서로 다른 Thread 내에서 공유할 수 있습니다.
+
+[source,java]
+----
+    Context context = ContextHolder.getApplicationContext();
+    context.setAttribute("/index.html",new IndexHttpService());
+    context.setAttribute("/info.html", new InfoHttpService());
+    context.setAttribute(CounterUtils.CONTEXT_COUNTER_NAME,0l);
+----
+
+=== 테스트
+
+* http://localhost:8080/index.html
+image:resources/image06.png[]
+
+
+* http://localhost:8080/info.html?id=marco&age=40&name=마르코
+image:resources/image07.png[]

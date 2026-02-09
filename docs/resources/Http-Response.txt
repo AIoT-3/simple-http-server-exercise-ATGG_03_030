@@ -1,0 +1,7 @@
+HTTP/1.0 200 OK
+Server: HTTP server/0.1
+Content-type: text/html; charset=UTF-8
+Connection: Closed
+Content-Length:45
+
+<html><body><h1>hello java</h1></body></html>

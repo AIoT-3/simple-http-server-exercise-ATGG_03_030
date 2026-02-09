@@ -1,0 +1,67 @@
+= Multi Thread Http Server
+
+* Multi Thread 기반 Simple-Http-Server 구현
+* TODO를 순서대로 읽고 구현합니다.
+
+== Branch
+* 실습 : execise-simple-http-server-step2
+* 확인 : simple-http-server-step2
+
+
+== Single Thread Http Server 정리
+
+* Single Thread는 하나의 요청을 하나의 Thread가 처리합니다.
+* 시간이 오래 걸리는 요청이 있다면 해당 요청을 처리하고 다음 요청을 처리함으로 해당 요청이 처리될 때까지 다른 요청이 처리되기까지 지연이 발생합니다.
+
+* 동시에 여러 요청을 처리하려면 Multi Thread를 사용해야 합니다.
+
+
+== Java에서 Thread 구현
+* implements Runnable
+
+[source,java]
+----
+
+public class HttpRequestHandler implements Runnable {
+    @Override
+    public void run() {
+
+    }
+}
+----
+
+* extends Thread
+
+[source,java]
+----
+public class HttpRequestHandler extends Thread{
+
+}
+----
+
+
+== 생각해 보기
+* Thread는 무한하게 생성할 수 있나요?
+* 동시에 요청이 10만 번이 발생한다면 Thread는 10만 개를 생성해야 할까요?
+* 하나의 요청을 하나의 Thread가 처리할 수 있는 효율적인 방법은 없을까요?
+
+== 성능 측정
+* link:./00.apache-ab.adoc[00.apache-ab] 참고합니다.
+* -n 100 -> 1000 -> 10000 순서대로 진행합니다.
+* Single Thread Http Server 성능과 비교합니다.
+
+[source,shell]
+----
+ab -n 100 http://localhost:8080/
+ab -n 1000 http://localhost:8080/
+ab -n 10000 http://localhost:8080/
+----
+
+== Reference
+* https://docs.oracle.com/en%2Fjava%2Fjavase%2F11%2Fdocs%2Fapi%2F%2F/java.base/java/lang/Runnable.html[Java - Runnable]
+
+* https://docs.oracle.com/en%2Fjava%2Fjavase%2F11%2Fdocs%2Fapi%2F%2F/java.base/java/lang/Thread.html[Java - Thread]
+
+
+
+

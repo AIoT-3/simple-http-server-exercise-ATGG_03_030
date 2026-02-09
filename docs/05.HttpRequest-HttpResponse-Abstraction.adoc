@@ -1,0 +1,75 @@
+= Http Request, Response Abstraction
+
+* HttpRequest를 구현한 HttpRequestImpl 구현합니다.
+* HttpResponse를 구현한 HttpResponseImpl 구현합니다.
+
+== Branch
+* 실습 : execise-simple-http-server-step5
+* 확인 : simple-http-server-step5
+
+== Http Request Abstraction
+
+* Http Request를 구현하고 HttpRequestImplTest를 실행하여 검증합니다.
+
+[source, java]
+----
+public interface HttpRequest {
+    //GET, POST, ....
+    String getMethod();
+
+    //?page=1&sort=age, ex) getParameter("sort") , return age
+    String getParameter(String name);
+
+    // paramter를 map 형태로 반환합니다.
+    Map<String, String[]> getParameterMap();
+
+    //header의 value를 반환합니다.
+    String getHeader(String name);
+
+    //request에 값을(name->value) 설정합니다.
+    void setAttribute(String name, Object o);
+
+    //request에 설정된 값을 반환합니다.
+    Object getAttribute(String name);
+
+    //요청 경로를 반환합니다. GET /index.html?page=1 -> /index.html
+    String getRequestURI();
+}
+----
+
+== Http Response Abstraction
+
+[source, java]
+----
+public interface HttpResponse {
+
+    /*
+    * * Returns a <code>PrintWriter</code> object that can send character text to the client. The
+     * <code>PrintWriter</code> uses the character encoding returned by {@link #getCharacterEncoding}. If the response's
+     * character encoding has not been specified as described in <code>getCharacterEncoding</code> (i.e., the method
+     * just returns the default value <code>ISO-8859-1</code>), <code>getWriter</code> updates it to
+     * <code>ISO-8859-1</code>.
+    * */
+
+    PrintWriter getWriter() throws IOException;
+
+    /*
+    * charset – a String specifying only the character set defined by IANA Character Sets
+    * */
+    void setCharacterEncoding(String charset);
+
+    String getCharacterEncoding();
+}
+----
+
+== 실습
+* http://localhost:8080/test.html
+** 404 Not Found
+image:resources/image10.png[]
+
+== HttpJob.java 생각해 보기
+
+* '/index.html' 의 요청을 처리하고 응답합니다.
+* '/info.html' 요청이 추가된다면?
+** Executable interface를 구현한 /info.html 요청을 처리하는 InfoHttpJob을 구현하면 될까요?
+

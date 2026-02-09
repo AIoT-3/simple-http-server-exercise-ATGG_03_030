@@ -1,0 +1,31 @@
+= Thread Pool
+
+* CPU 및 메모리 사용량을 줄이면서 동시성을 향상할 수 있는 방법을 학습합니다.
+* Queue를 이용하여 Client 요청을 처리하는 대기열을 구현합니다.
+
+== Branch
+* 실습 : execise-simple-http-server-step3
+* 확인 : simple-http-server-step3
+
+== Thread Pool 이란?
+
+* 작업 수행을 기다리는 초기화된 유휴 스레드 모음입니다.
+Queue에 스레드가 작업을 받으면 이를 실행하고, 작업이 완료되면 스레드는 다시 새 작업을 기다리게 됩니다. 
+
+* 이러한 방식으로 스레드를 재사용하면 시스템 리소스에 부담을 주지 않고 처리할 수 있습니다.
+
+* Thread Pool에 대한 자세한 설명은 아래 Reference를 참고합니다.
+
+image:resources/image02.png[thread pool]
+
+== 성능 측정
+* link:./00.apache-ab.adoc[00.apache-ab] 참고합니다.
+* -n 100 -> 1000 -> 10000 순서대로 진행 합니다.
+
+== Reference
+* https://en.wikipedia.org/wiki/Thread_pool[wiki, Thread Pool]
+
+* https://github.com/nhnacademy-bootcamp/java-thread-programming/blob/main/doc/01.process_vs_thread.adoc[nhnacademy, java-thread-programming]
+
+* https://github.com/nhnacademy-bootcamp/java-thread-programming/blob/main/doc/08.thread_pool.adoc[Thread Pool]
+

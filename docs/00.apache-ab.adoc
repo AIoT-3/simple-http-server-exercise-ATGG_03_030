@@ -1,0 +1,84 @@
+= 성능 테스트
+
+==  ab - 아파치 웹서버 성능검사 도구
+* https://httpd.apache.org/docs/2.4/programs/ab.html
+
+* install
+
+[source,shell]
+
+----
+Windows:
+
+> choco install apache-httpd
+
+# source: https://chocolatey.org/packages/apache-httpd
+
+Mac os:
+As of macos bigsur ab is installed by default in macos
+
+Ubuntu:
+
+> apt-get install apache2-utils
+
+# source: https://bobcares.com/blog/apache-benchmark-install-ubuntu/
+----
+
+
+* Execute
+[source, shell]
+----
+ab -n 100 http://localhost:8080/
+----
+
+
+[source, shell]
+----
+This is ApacheBench, Version 2.3 <$Revision: 1903618 $>
+Copyright 1996 Adam Twiss, Zeus Technology Ltd, http://www.zeustech.net/
+Licensed to The Apache Software Foundation, http://www.apache.org/
+
+Benchmarking localhost (be patient).....done
+
+
+Server Software:        HTTP
+Server Hostname:        localhost
+Server Port:            8080
+
+Document Path:          /
+Document Length:        45 bytes
+
+Concurrency Level:      1
+Time taken for tests:   0.032 seconds
+Complete requests:      100
+Failed requests:        0
+Total transferred:      16300 bytes
+HTML transferred:       4500 bytes
+Requests per second:    3170.17 [#/sec] (mean)
+Time per request:       0.315 [ms] (mean)
+Time per request:       0.315 [ms] (mean, across all concurrent requests)
+Transfer rate:          504.63 [Kbytes/sec] received
+
+Connection Times (ms)
+              min  mean[+/-sd] median   max
+Connect:        0    0   0.1      0       0
+Processing:     0    0   0.2      0       2
+Waiting:        0    0   0.2      0       2
+Total:          0    0   0.2      0       2
+
+Percentage of the requests served within a certain time (ms)
+  50%      0
+  66%      0
+  75%      0
+  80%      0
+  90%      0
+  95%      0
+  98%      1
+  99%      2
+ 100%      2 (longest request)
+----
+
+== Reference
+
+* https://httpd.apache.org/docs/2.4/programs/ab.html[Apache ab]
+* https://gist.github.com/yolossn/20d86c79745acbd97125b9cca950cbf7[Install, apache ab]

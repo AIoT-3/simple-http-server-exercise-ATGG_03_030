@@ -1,0 +1,8 @@
+= Simple Http Server 구현
+
+* Http Web Server를 구현 합니다.
+
+== 실습 방법
+* link:./docs[] 하위경로에 01 부터 순서대로 학습합니다.
+* '실습 branch' checkout 후 구현 합니다.
+* 실습이 완료되면 '확인 branch' checkout 후 비교 합니다.

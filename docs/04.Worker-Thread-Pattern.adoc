@@ -1,0 +1,68 @@
+= Worker Thread Pattern
+
+* Worker Thread는 실제로 요청을 처리하는 작업자를 의미합니다. 이런 작업자를 관리하고(보유하고) 있다면 이를 Thread Pool이라고 합니다.
+* 실습에서는 `WorkerThreadPool.java` Thread Pool 역할을 합니다.
+
+== Branch
+* 실습 : execise-simple-http-server-step4
+* 확인 : simple-http-server-step4
+
+image:resources/image03.png[Workter Thread Pattern]
+
+== Producer Consumer Pattern
+
+=== 마트 내 생산자 & 소비자
+*  https://github.com/nhnacademy-bootcamp/java-thread-programming/blob/main/doc/10.%EC%97%B0%EC%8A%B5%EB%AC%B8%EC%A0%9C.adoc[nhnacademy, java-thread-programming-10.연습 문제: 생산자-소비자 솔루션]
+image:resources/image04.png[nhnacademy, java-thread-programming]
+
+
+=== Producer Consumer Pattern란?
+* 분산 시스템에서는 작업을 수행하기 위해 서로 통신해야 하는 여러 구성 요소가 있는 것이 일반적입니다. 이 통신의 일반적인 패턴 중 하나는 생산자-소비자 패턴입니다. 이 패턴에는 생산자와 소비자라는 두 가지 유형의 구성 요소가 있습니다.
+* 생산자는 데이터나 이벤트를 생성하고 소비자는 데이터나 이벤트를 처리합니다.
+image:resources/image05.png[]
+
+=== Http Web Server에 적용하면?
+* Producer Consumer Pattern의 일반적인 예가 Http Web Server입니다. 
+
+* Producer : Web Server는 Client로부터 Http Request(요청)를 생성하는 역할을 합니다.
+
+* Consumer : Http Request(요청)는 Queue(대기열)에 배치되고 Worker Thread(작업자)에 의해서 요청을 처리하고 적절한 응답을 반환합니다.
+
+== Channel
+* Http Request Message 공유하는 매개체
+
+* Queue는 RequestChannel 객체를 통해서 서로 다른 Worker Thread(작업자) 사이에서 공유됩니다.
+
+* Executable interface를 구현한 모든 요청은 Worker Thread(작업자)가 실행할 수 있습니다.
+
+[source,java]
+----
+public interface Executable {
+    void execute() throws IOException;
+}
+----
+
+* 실습 예제에서는 HttpJob 객체가 Executable interface를 구현 했습니다.
+
+[source,java]
+----
+public class HttpJob implements Executable {
+    private final Socket client;
+
+    public HttpJob(Socket client) {
+        this.client = client;
+    }
+
+    public Socket getClient() {
+        return client;
+    }
+
+    @Override
+    public void execute(){
+        //....
+    }
+}
+----
+
+== Reference
+* https://github.com/nhnacademy-bootcamp/java-thread-programming[nhnacademy, java-thread-programming]

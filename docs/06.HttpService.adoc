@@ -1,0 +1,37 @@
+= HttpService
+
+* 모든 요청을 처리하고 응답하는 HttpServie Interface입니다.
+* parameter HttpRequest, HttpResponse를 전달받습니다.
+* HttpRequest를 이용해서 요청을 처리하고 HttpResponse를 이용해서 응답합니다.
+
+== Branch
+* 실습 : execise-simple-http-server-step6
+* 확인 : simple-http-server-step6
+
+== HttpService Interface
+* GET / POST method에 대해서 정의합니다.
+* 교재에서는 GET에 한정하여 실습합니다.
+* GET 요청에 대해서 구현을 했는데 POST 요청이 온다면 예외가 발생합니다.
+
+[source,java]
+----
+public interface HttpService {
+
+    default void service(HttpRequest httpRequest, HttpResponse httpResponse){
+        if(httpRequest.getMethod().equals("GET")){
+            doGet(httpRequest, httpResponse);
+        }else if(httpRequest.getMethod().equals("POST")){
+            doPost(httpRequest, httpResponse);
+        }
+    }
+
+    default void doGet(HttpRequest httpRequest, HttpResponse httpResponse){
+        throw new RuntimeException("405 - Method Not Allowd");
+    }
+
+    default void doPost(HttpRequest httpRequest, HttpResponse httpResponse){
+        throw new RuntimeException("405 - Method Not Allowd");
+    }
+}
+----
+

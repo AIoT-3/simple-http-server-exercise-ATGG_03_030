@@ -1,0 +1,137 @@
+= Single Thread Http Server
+
+* Single Thread 기반 Simple-Http-Server 구현
+* TODO를 순서대로 읽고 구현 합니다.
+
+== branch
+* 실습 : execise-simple-http-server-step1
+* 확인 : simple-http-server-step1
+
+== 실습
+* SimpleHttpServer를 실행하면 다음과 같이 응답할 수 있도록 구현 합니다.
+
+[source,java]
+
+----
+public static void main( String[] args ) throws IOException {
+        SimpleHttpServer simpleHttpServer = new SimpleHttpServer(8080);
+        simpleHttpServer.start();
+}
+----
+
+* http://localhost:8080
+image:./resources/image01.png[]
+
+== 성능 측정
+* link:./00.apache-ab.adoc[00.apache-ab] 참고 합니다.
+
+== ServerSocket 생성
+* port : 8080 
+* accept는 Client가 연결이 설정될 때까지 대기 합니다.
+
+[source,java]
+----
+ServerSocket serverSocket = new ServerSocket(8080);
+
+while(true){
+    //client 접속할 때 까지 대기
+    Socket client = serverSocket.accept();
+}
+----
+
+* 서버가 수락(accept)하면 읽기(BufferedReader), 쓰기(BufferedWriter)를 할 수 있습니다.
+
+[sourcr,java]
+----
+BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(client.getInputStream()));
+
+BufferedWriter bufferedWriter = new BufferedWriter(new OutputStreamWriter(client.getOutputStream()))
+----
+
+== HTTP Request
+
+* 클라이언트에서 서버로 보내는 요청 메시지에는 해당 메시지의 첫 번째 줄에 리소스에 적용할 메서드, 리소스 식별자 및 사용 중인 프로토콜 버전이 포함됩니다.
+
+----
+GET / HTTP/1.1
+----
+
+[source,httprequest]
+----
+GET / HTTP/1.1
+Host: localhost:8080
+Connection: keep-alive
+Cache-Control: max-age=0
+sec-ch-ua: "Google Chrome";v="123", "Not:A-Brand";v="8", "Chromium";v="123"
+sec-ch-ua-mobile: ?0
+sec-ch-ua-platform: "macOS"
+Upgrade-Insecure-Requests: 1
+User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36
+Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7
+Sec-Fetch-Site: none
+Sec-Fetch-Mode: navigate
+Sec-Fetch-User: ?1
+Sec-Fetch-Dest: document
+Accept-Encoding: gzip, deflate, br, zstd
+Accept-Language: ko-KR,ko;q=0.9,en-US;q=0.8,en;q=0.7
+----
+
+== HTTP Response
+
+=== first line
+* HTTP Version 1.1, 
+* Http Status Code : 200 OK 
+
+----
+HTTP/1.1 200 OK
+----
+
+=== Content-Length
+* Length of response body
+
+----
+Content-Length: 88
+----
+
+=== Content-Type
+* Content-Type : Content-Type of response Body
+* 응답 내에 있는 Content-Type 헤더는 클라이언트에게 반환된 컨텐츠의 컨텐츠 유형이 실제로 무엇인지를 알려줍니다.
+
+----
+Content-Type: text/html
+----
+
+
+
+[source,httprequest]
+----
+HTTP/1.1 200 OK
+Date: Mon, 27 Jul 2009 12:28:53 GMT
+Server: Apache/2.2.14 (Win32)
+Last-Modified: Wed, 22 Jul 2009 19:15:56 GMT
+Content-Length: 88
+Content-Type: text/html
+Connection: Closed
+
+<html>
+<body>
+<h1>Hello, World!</h1>
+</body>
+</html>
+----
+
+== Web Server?
+* Web Server는 결국 한 번 연결되고 종료되는 Socket Server
+* Http Request(요청)
+* Http Response(응답)
+
+----
+하이퍼텍스트 전송 프로토콜 (HTTP) 은 HTML과 같은 하이퍼미디어 문서를 전송하기 위한 애플리케이션 계층 프로토콜입니다. 웹 브라우저와 웹 서버간의 통신을 위해 설계되었지만 다른 목적으로도 사용할 수 있습니다. HTTP는 클라이언트가 요청을 하기 위해 연결을 연 다음 응답을 받을때 까지 대기하는 전통적인 클라이언트-서버 모델을 따릅니다. HTTP는 무상태 프로토콜이며, 서버가 두 요청 간에 어떠한 데이터(상태)도 유지하지 않습니다.
+----
+
+== Reference
+* https://github.com/nhnacademy-bootcamp/java-network-programming/blob/main/doc/09.http.adoc[nhnacademy-java-network-programming,09.http]
+* https://developer.mozilla.org/en-US/docs/Web/HTTP/Messages[Http Message]
+* https://www.w3.org/Protocols/rfc2616/rfc2616-sec5.html[RFC2616, Http Request]
+* https://www.tutorialspoint.com/http/http_responses.htm[Http Response]
+* https://github.com/nhnacademy-bootcamp/java-thread-programming/[nhnacademy,java-thread-programming]
