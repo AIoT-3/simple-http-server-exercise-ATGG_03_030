@@ -168,3 +168,64 @@ Optional 상자를 벗겨내지 않은 상태(포장된 상태)에서는 훨씬 
 
 
 이렇게 하면 if문으로 null 체크를 할 필요 없이 물 흐르듯이 로직을 짤 수 있는 것이 Optional의 진짜 매력입니다.
+
+> 현재 메인 스레드에서 스레드하나로만 start()를 돌리는데 simpleHttpServer에서 start()에 synchronized붙인이유와 예외로 Exception e한거는 따로      
+Interrupted 예외도 처리해주는건지                                                                                                               
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+Responding with gemini-3-pro-preview
+╭─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ ✓  ReadFile src/.../http/SimpleHttpServer.java                                                                                                  │
+│                                                                                                                                                 │
+╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+✦ SimpleHttpServer.java 코드를 확인했습니다. 질문하신 두 가지 포인트에 대해 답변드립니다.
+
+
+1. start() 메서드에 synchronized가 붙은 이유
+
+
+현재 테스트 코드(SimpleHttpServerTest)에서는 메인 스레드에서 생성한 스레드 하나만 start()를 호출하고 있지만, 클래스 설계 관점에서 synchronized는
+안전장치입니다.
+
+
+* 동시성 제어 (Race Condition 방지):
+  만약 나중에 이 코드가 확장되어 여러 스레드가 동시에 하나의 SimpleHttpServer 인스턴스의 start()를 호출하게 된다면 문제가 발생할 수 있습니다.
+   * 예를 들어, 이미 서버가 시작되어 accept() 대기 중인데 다른 스레드가 또 start()를 호출하면 로직이 꼬일 수 있습니다.
+   * synchronized는 한 번에 하나의 스레드만 이 메서드에 진입할 수 있게 하여, 서버 시작 로직이 중복 실행되는 것을 막아줍니다.
+* 가시성 (Visibility):
+  synchronized 블록을 빠져나갈 때 변경된 메모리 상태(변수 값 등)가 모든 스레드에게 즉시 반영되도록 보장합니다.
+
+결론: 현재 테스트 환경에서는 스레드가 하나라 효과가 없지만, "이 서버는 멀티 스레드 환경에서도 안전하게 시작되어야 한다"는 의도가 담긴 설계입니다.
+
+
+  ---
+
+2. catch (Exception e)가 Interrupted 예외도 처리하는지?
+
+네, 처리합니다.
+
+
+    1 public synchronized void start() throws IOException {
+    2     try {
+    3         while(!Thread.currentThread().isInterrupted()){
+    4             Socket client = serverSocket.accept(); // 여기서 블로킹(대기) 중일 때
+    5             // ...
+    6         }
+    7     } catch (Exception e) { // <--- 질문하신 부분
+    8         log.debug("{},",e.getMessage());
+    9     }
+10 }
+
+
+* 상속 관계: 자바에서 InterruptedException은 Exception 클래스를 상속받습니다.
+   * Object -> Throwable -> Exception -> InterruptedException
+* 동작: catch (Exception e)는 Exception을 상속받은 모든 예외를 다 잡아냅니다. 따라서 InterruptedException뿐만 아니라 IOException,
+  RuntimeException 등 try 블록 안에서 발생하는 모든 예외가 저 catch 블록으로 들어갑니다.
+
+
+주의할 점:
+코드의 TODO#3을 보면 !Thread.currentThread().isInterrupted()로 루프 조건을 체크하고 있습니다.
+하지만 serverSocket.accept() 메서드는 블로킹(대기) 중에 인터럽트가 걸리면 SocketException (또는 InterruptedIOException)을 던질 수 있습니다.
+
+
+이때 catch (Exception e)가 이 예외를 잡아서 로그를 찍고 while 문 밖으로 나가게 되므로, 결과적으로 메서드가 종료(루프 탈출)되게 됩니다. 즉, 예외를
+잡아주는 덕분에 스레드가 비정상 종료되지 않고 로그를 남기며 안전하게 멈추는 역할을 하게 됩니다.
