@@ -44,6 +44,54 @@ public class HttpJob implements Executable {
         //<html><body><h1>thread-1:hello java</h1></body>
         //<html><body><h1>thread-2:hello java</h1></body>
         //....
+        StringBuilder requestBuilder = new StringBuilder();
+        try (
+                BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(client.getInputStream()));
+                BufferedWriter bufferedWriter = new BufferedWriter(new OutputStreamWriter(client.getOutputStream()));
+        ) {
+            log.debug("------HTTP-REQUEST_start()");
+            while (true) {
+                String line = bufferedReader.readLine();
+                requestBuilder.append(line);
+                log.debug("line:{}", line);
+
+                if(Objects.isNull(line) || line.length() == 0) { break; }
+            }
+            log.debug("------HTTP-REQUEST_end()");
+
+            StringBuilder responseBody = new StringBuilder();
+            responseBody.append("<html>");
+            //html tag를 추가하세요.
+            responseBody.append(String.format("<body><h1>{%s}hello java</h1></body>", Thread.currentThread().getName()));
+            responseBody.append("</html>");
+
+            StringBuilder responseHeader = new StringBuilder();
+
+            responseHeader.append(String.format("HTTP/1.0 200 OK%s",CRLF));
+            responseHeader.append(String.format("Server: HTTP server/0.1%s",CRLF));
+            responseHeader.append(String.format("Content-type: text/html; charset=%s%s", "UTF-8", CRLF));
+            responseHeader.append(String.format("Connection: Closed%s", CRLF));
+            responseHeader.append(String.format("Content-Length:%d %s%s", responseBody.toString().getBytes().length, CRLF, CRLF));
+
+            bufferedWriter.write(responseHeader.toString());
+            bufferedWriter.write(responseBody.toString());
+            bufferedWriter.flush();
+            client.close();
+
+            log.debug("header:{}",responseHeader);
+            log.debug("body:{}",responseBody);
+
+        } catch (IOException e) {
+            log.error("socket error : {}", e);
+        } finally {
+            if (Objects.nonNull(client)) {
+                try {
+                    client.close();
+                } catch (IOException e) {
+                    throw new RuntimeException(e);
+                }
+            }
+        }
 
     }
 }
