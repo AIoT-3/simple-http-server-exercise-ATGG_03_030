@@ -16,6 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.io.*;
 import java.net.Socket;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -27,14 +28,26 @@ public class HttpRequestImpl implements HttpRequest {
     */
 
     private final Socket client;
+    private final BufferedReader bufferedReader;
+    private final String method;
 
     public HttpRequestImpl(Socket client) {
         this.client = client;
+        String[] lines;
+        try {
+            bufferedReader = new BufferedReader(new InputStreamReader(client.getInputStream()));
+            lines = bufferedReader.readLine().split(" ");
+            method = lines[0]; // GET
+
+            String
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     @Override
     public String getMethod() {
-        return null;
+        return method;
     }
 
     @Override
