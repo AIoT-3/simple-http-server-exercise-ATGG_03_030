@@ -69,21 +69,21 @@ class HttpRequestImplTest {
     @DisplayName("getParameterById : id=marco")
     void getParameterById() {
         //TODO#102 id queryString을 검증 합니다.
-
+        assertEquals("marco", request.getParameter("id"));
     }
 
     @Test
     @DisplayName("getParameterByName : name=마르코")
     void getParameterByName() {
         //TODO#103 name queryString을 검증 합니다.
-
+        assertEquals("마르코", request.getParameter("name"));
     }
 
     @Test
     @DisplayName("getParameterByAge : age=40")
     void getParameterByAge() {
         //TODO#104 age queryString을 검증 합니다.
-
+        assertEquals("40", request.getParameter("age"));
     }
 
     @Test
@@ -126,7 +126,7 @@ class HttpRequestImplTest {
     @DisplayName("URI=/index.html")
     void getRequestURI(){
         //TODO#105  requestURI()를 검증 합니다.
-
+        assertEquals("/index.html", request.getRequestURI());
     }
 
 }
