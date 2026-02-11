@@ -16,6 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import static com.nhnacademy.http.util.ResponseUtils.HttpStatus.*;
 
 import java.io.IOException;
 
@@ -35,14 +36,16 @@ class ResponseUtilsTest {
     @DisplayName("isExist:/")
     void isExist2() {
         //TODO#108 uri:"/" false를 반환하는지 검증 합니다.
-
+        boolean actual = ResponseUtils.isExist("/");
+        Assertions.assertFalse(actual);
     }
 
     @Test
     @DisplayName("isExist:/favicon.ico")
     void isExist3() {
         //TODO#109 uri:/favicon.ico 이면 false를 반환하는지 검증 합니다.
-
+        boolean actual = ResponseUtils.isExist("/favicon.ico");
+        Assertions.assertFalse(actual);
     }
 
     @Test
@@ -73,7 +76,12 @@ class ResponseUtilsTest {
 
         //TODO#110 actual (responseHeader)의 statusCode(200), description(OK) 포함되었는지 검증 합니다.
         Assertions.assertAll(
-
+                ()->{
+                    Assertions.assertTrue(actual.contains(String.valueOf(OK.getCode())));
+                },
+                ()->{
+                    Assertions.assertTrue(actual.contains(OK.getDesription()));
+                }
         );
     }
 
@@ -85,7 +93,12 @@ class ResponseUtilsTest {
 
         //TODO#111 actual (responseHeader)의 statusCode(404), description(Not Found) 포함되었는지 검증 합니다.
         Assertions.assertAll(
-
+                ()->{
+                    Assertions.assertTrue(actual.contains(String.valueOf(ResponseUtils.HttpStatus.NOT_FOUND.getCode())));
+                },
+                ()->{
+                    Assertions.assertTrue(actual.contains(ResponseUtils.HttpStatus.getStatusFromCode(404).getDesription()));
+                }
         );
     }
 }

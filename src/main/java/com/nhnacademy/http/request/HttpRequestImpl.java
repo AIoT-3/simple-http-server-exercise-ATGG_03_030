@@ -31,10 +31,6 @@ public class HttpRequestImpl implements HttpRequest {
     private final Map<String, String> headerMap = new HashMap<>();
     private final Map<String, Object> attributeMap = new HashMap<>();
 
-    private final static String KEY_HTTP_METHOD = "HTTP-METHOD";
-    private final static String KEY_QUERY_PARAM_MAP = "HTTP-QUERY-PARAM-MAP";
-    private final static String KEY_REQUEST_URI="HTTP-REQUEST-URI";
-    private final static String HEADER_DELIMER=":";
 
     public HttpRequestImpl(Socket client) {
         this.client = client;

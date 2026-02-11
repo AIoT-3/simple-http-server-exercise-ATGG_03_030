@@ -63,7 +63,7 @@ public class ResponseUtils {
            ex) filePat=/index.html 이면 /resources/index.html이 존재하면 true, 존재하지 않다면 false를 반환 합니다.
            ex) filePath=/ false를 반환 합니다.
         */
-        if(filePath.equals("/")){
+        if(filePath == null || filePath.isEmpty() || filePath.equals("/")) {
             return false;
         }
         URL url = ResponseUtils.class.getResource(filePath);
