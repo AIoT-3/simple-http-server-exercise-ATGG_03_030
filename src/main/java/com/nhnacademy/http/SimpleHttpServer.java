@@ -64,7 +64,7 @@ public class SimpleHttpServer {
 
         /*TODO#5 Counter 구현을 위해서 CounterUtils.CONTEXT_COUNTER_NAME 으로, 0l 을 context에 등록 합니다.
          */
-        context.setAttribute(CounterUtils.CONTEXT_COUNTER_NAME, 0l);
+        context.setAttribute(CounterUtils.CONTEXT_COUNTER_NAME, 0L);
     }
 
     public void start(){

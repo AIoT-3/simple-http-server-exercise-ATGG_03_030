@@ -31,7 +31,7 @@ public class CounterUtils {
         Context context = ContextHolder.getApplicationContext();
         long count = (long) context.getAttribute(CONTEXT_COUNTER_NAME);
 
-        long nextcount = count++;
+        long nextcount = ++count;
         context.setAttribute(CONTEXT_COUNTER_NAME, nextcount);
         return nextcount;
     }

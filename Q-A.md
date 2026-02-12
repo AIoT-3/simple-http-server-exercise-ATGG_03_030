@@ -347,3 +347,272 @@ Responding with gemini-3-pro-preview
 
 
 결론: 아주 단순한 "서버 전체 누적 조회수 카운터" 기능입니다.
+
+> Context 인터페이스를 구현한게 ApllicationContext인데 보통 Context context = new ApllicationContext()하면 context는 인터페이스에 선언된      
+매서드들만 쓸수있잖아 근데 오버라이드 한거보면 nameCheck(name) 등도 안에 들어간단말이야 이게 간섭안되고 어떻게 가능한건지                   
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+Responding with gemini-3-pro-preview
+╭─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ ✓  ReadFile src/.../http/context/Context.java                                                                                               │
+│                                                                                                                                             │
+│                                                                                                                                             │
+│ ✓  ReadFile src/.../ApplicationContext.java                                                                                                 │
+│                                                                                                                                             │
+╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+✦ 질문의 핵심은 "인터페이스 타입 변수(`Context`)로 메서드를 호출했는데, 어떻게 인터페이스에 없는 `nameCheck()` 같은 내부 로직이 실행되는가?"에
+대한 것이군요.
+
+
+이것은 자바 객체지향의 "캡슐화(Encapsulation)"와 "내부 구현 은닉" 덕분입니다.
+
+
+1. 외부 vs 내부
+* 외부(Caller): Context context 변수를 쓰는 쪽입니다. 이들은 인터페이스에 정의된 setAttribute, getAttribute만 볼 수 있고, 이것만 호출할 수
+  있습니다.
+* 내부(Implementation): ApplicationContext 클래스 안쪽입니다. 여기에는 nameCheck 같은 도우미(Helper) 메서드들이 private으로 숨어있습니다.
+
+2. 호출 흐름
+
+
+1 // 외부에서 호출
+2 context.setAttribute("key", value);
+
+
+1. 진입: 자바는 ApplicationContext의 setAttribute 메서드를 실행하러 들어갑니다.
+2. 내부 동작: setAttribute 메서드 안쪽 코드를 보니 nameCheck(name)를 호출하고 있습니다.
+3. 실행: nameCheck는 ApplicationContext 자기 자신의 메서드이므로 당연히 호출할 수 있습니다.
+4. 복귀: 체크가 끝나면 다시 setAttribute의 나머지 코드를 실행하고 끝납니다.
+
+
+3. 결론
+* context.nameCheck(...) 처럼 밖에서 직접 호출하는 것은 불가능합니다. (인터페이스에도 없고, private이라서)
+* 하지만 setAttribute 같은 공개 메서드(Public) 내부에서 자기 식구끼리(`private`) 호출하는 건 당연히 가능합니다.
+
+
+즉, "인터페이스 메서드를 실행하는 도중에 내부적으로 몰래 다녀오는 것"이므로 간섭 없이 완벽하게 동작하는 것입니다. 이것이 객체지향의
+묘미입니다! (밖에서는 "저 안에서 무슨 일이 일어나는지 난 몰라, 그냥 저장만 해줘"라고 맡기는 것이죠.)
+
+> class ApplicationContextTest {                                                                                                              
+@BeforeEach                                                                                                                             
+void setUp(){                                                                                                                           
+Context context = ContextHolder.getApplicationContext();                                                                            
+//TODO#101 context에 indexHttpService를 등록 합니다.                                                                                
+//name : indexHttpService, object: new IndexHttpService()                                                                           
+context.setAttribute("indexHttpService", new IndexHttpService());                                                                   
+}
+
+       @Test                                                                                                                                   
+       @Order(1)                                                                                                                               
+       void setAttribute1() {                                                                                                                  
+           Context context = ContextHolder.getApplicationContext();                                                                            
+           context.setAttribute("name",new Object());                                                                                          
+                                                                                                                                               
+           //TODO#102 context에 "name"에 해당되는 객체가 존재하는지 검증 합니다.                                                               
+                                                                                                                                               
+           Assertions.assertNotNull(context.getAttribute("name"));                                                                             
+       } 이런식으로 ApllicationContextTest를 하는데 setAttribute()를 테스트하기위해 안에 구현된 아직 테스트 안한 getAttribute 등을 써도 되는지 
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+╭─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ ✓  ReadManyFiles Will attempt to read and concatenate files using patterns:                                                                 │
+│                                                                                                                                             │
+│ ReadManyFiles Result (Target Dir: /Users/chosun-nhn12/Documents/simple-http-server-exercise)                                                │
+│                                                                                                                                             │
+│ Successfully read and concatenated content from 1 file(s).                                                                                  │
+│                                                                                                                                             │
+│ Processed Files:                                                                                                                            │
+│  - src/test/java/com/nhnacademy/http/context/ApplicationContextTest.java                                                                    │
+╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Responding with gemini-3-pro-preview
+✦ 네, 써도 됩니다! 아니, 써야만 합니다.
+
+
+이것은 단위 테스트의 딜레마 중 하나인데, setAttribute가 "잘 넣었는지" 확인하려면 다음 두 가지 방법밖에 없습니다.
+
+
+1. Getter 사용: getAttribute로 꺼내서 확인한다. (상태 검증)
+2. 내부 까보기: 리플렉션(Reflection)으로 private Map을 억지로 열어서 확인한다.
+
+
+왜 Getter를 써도 되는가?
+* 블랙박스 테스트: 우리는 ApplicationContext를 "넣으면 나오는 상자"로 취급합니다. 넣은 게 잘 나오면 "넣는 기능(set)도 정상이고, 꺼내는
+  기능(get)도 정상이구나"라고 판단하는 것이 일반적입니다.
+* 상호 의존성: 만약 getAttribute가 고장 났다면 setAttribute 테스트도 실패하겠지만, 그건 getAttribute 테스트(Order 5, 6)에서 원인을 밝혀낼 수
+  있습니다.
+
+
+더 좋은 방법이 있을까?
+만약 getAttribute를 믿지 못하겠다면, 리플렉션을 사용해서 내부 맵(objectMap)을 직접 검사하는 방법도 있습니다.
+
+1 // ReflectionUtils 등을 이용해서 objectMap 필드를 가져옴
+2 Map internalMap = ReflectionTestUtils.getField(context, "objectMap");
+3 assertTrue(internalMap.containsKey("name"));
+
+
+하지만 보통은 너무 복잡해지기 때문에, "Getter도 정상 동작한다고 가정하고(또는 Getter 테스트가 따로 있으니 믿고)" 사용하여 테스트하는 것이
+실무적인 관례입니다.
+
+
+결론: 작성하신 assertNotNull(context.getAttribute("name")); 코드는 아주 표준적이고 올바른 테스트 코드입니다.
+
+
+> 동일하게 테스트 getAttribute1에서 @Order(5)가 무슨뜻인지하고 infoHttpService하고 context.getAttribute하고 비교하고 있는데 보통 캐스팅을     
+해주었었는데 왜 저기 assertEquals에서는 따로 캐스팅해주지 않아도 저렇게 비교가 되는건지                                                     
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+Responding with gemini-3-pro-preview
+✦ 두 가지 질문에 대해 명쾌하게 설명해 드리겠습니다.
+
+
+1. @Order(5)의 의미
+   JUnit 5의 기능으로, "테스트 실행 순서"를 지정하는 애너테이션입니다.
+* 보통 단위 테스트는 순서가 보장되지 않습니다. (막 섞여서 실행됨)
+* 하지만 ApplicationContextTest처럼 상태가 유지되는(static ContextHolder 사용) 테스트에서는 앞의 테스트가 뒤에 영향을 줄 수 있습니다.
+* @TestMethodOrder(MethodOrderer.OrderAnnotation.class)를 클래스 위에 붙이고, 각 메서드에 @Order(숫자)를 붙이면 1번 -> 2번 -> 3번...
+  순서대로 실행해줍니다.
+
+
+2. 캐스팅 없이 assertEquals가 되는 이유
+   Assertions.assertEquals(expected, actual) 메서드의 시그니처(정의)를 보면 답이 나옵니다.
+
+1 // JUnit 5 Assertions 클래스 내부
+2 public static void assertEquals(Object expected, Object actual) { ... }
+
+
+* 다형성(Polymorphism): 이 메서드는 파라미터로 Object 타입을 받습니다. 자바의 모든 객체는 Object의 자식이므로, InfoHttpService든 String이든
+  뭐든 다 들어갈 수 있습니다.
+* 비교 원리: 내부적으로 expected.equals(actual)을 호출합니다.
+    * Object.equals() 메서드는 타입을 따지지 않고 호출할 수 있습니다.
+    * 따라서 context.getAttribute(...)가 Object 타입을 리턴해도, 굳이 InfoHttpService로 캐스팅하지 않아도 equals 비교를 하는 데는 아무런
+      문제가 없습니다.
+
+
+단, 주의할 점:
+만약 infoHttpService.someMethod()를 호출해서 그 결과를 비교하고 싶다면, 그때는 반드시 캐스팅을 해야 합니다. 지금은 "객체 그 자체(주소값)"가
+같은지만 비교하니까 캐스팅이 필요 없는 것입니다.
+
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+> 주소가 같아서 equals가 테스트된거라고? 원래 내용비교잖아                                                                                    
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+Responding with gemini-3-pro-preview
+✦ 맞습니다. 원래 equals()는 내용 비교(동등성, Equality)를 위해 만들어진 메서드가 맞습니다.
+
+
+하지만 여기서 중요한 함정(기본값)이 있습니다.
+
+
+1. InfoHttpService의 equals() 구현 여부
+   작성하신 InfoHttpService 클래스 코드를 다시 볼까요? 아마 equals() 메서드를 오버라이딩(재정의)하지 않으셨을 겁니다.
+
+
+2. 기본 Object.equals() 동작
+   만약 개발자가 equals()를 직접 구현하지 않았다면, 자바의 최상위 부모인 Object 클래스의 equals()가 실행됩니다.
+
+
+1 // java.lang.Object 클래스
+2 public boolean equals(Object obj) {
+3     return (this == obj); // ★★★ 주소값 비교 (동일성, Identity) ★★★
+4 }
+충격적이죠? 기본값은 내용 비교가 아니라 주소값 비교(`==`)입니다.
+
+3. 왜 테스트가 통과했나?
+
+
+1 InfoHttpService infoHttpService = new InfoHttpService();
+2 context.setAttribute("infoHttpService", infoHttpService);
+3 // ...
+4 assertEquals(infoHttpService, context.getAttribute("infoHttpService"));
+* infoHttpService 변수에 있는 객체를 context 맵에 넣었다가 그대로 다시 꺼내왔습니다.
+* 같은 객체(Same Instance)이므로 메모리 주소가 당연히 같습니다.
+* 그래서 equals()를 오버라이딩 안 했어도 true가 나온 것입니다.
+
+4. 만약 new를 또 했다면?
+
+
+1 context.setAttribute("key", new InfoHttpService());
+2 // ...
+3 assertEquals(new InfoHttpService(), context.getAttribute("key"));
+* 이 경우에는 테스트 실패합니다!
+* 내용물은 같아 보이지만(InfoHttpService 껍데기), 서로 다른 주소를 가진 두 개의 객체이기 때문입니다. 이때 성공시키려면 InfoHttpService
+  클래스에 equals()를 구현해줘야 합니다.
+
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+> InfoHttpService에서 equals 이용하여 뒤에 actual 하고 각각 필드값 대조시키게 하는게 assertEquals역할이야?                                    
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+Responding with gemini-3-pro-preview
+✦ 네, 맞습니다!
+
+
+assertEquals(expected, actual)는 내부적으로 expected.equals(actual)을 호출합니다.
+따라서 InfoHttpService 클래스 안에 equals() 메서드를 어떻게 구현하느냐에 따라 비교 방식이 달라집니다.
+
+
+1. equals 구현 안 했을 때 (기본)
+* assertEquals는 단순히 "이 두 변수가 메모리 상의 똑같은 객체를 가리키는가?" (주소값 비교)만 확인합니다.
+
+
+2. equals 구현 했을 때 (권장)
+* InfoHttpService 안에 equals를 오버라이딩해서, "필드값(이름, 나이 등)이 모두 같으면 같은 녀석으로 쳐주자"라고 코드를 짜 놓으면,
+  assertEquals는 그 로직을 따라서 내용 비교를 수행합니다.
+
+
+코드 예시
+
+
+    1 // InfoHttpService.java
+    2 @Override
+    3 public boolean equals(Object o) {
+    4     if (this == o) return true;
+    5     if (o == null || getClass() != o.getClass()) return false;
+    6     InfoHttpService that = (InfoHttpService) o;
+    7     // 필드값 하나하나 비교!
+    8     return Objects.equals(this.name, that.name) && 
+    9            this.age == that.age;
+10 }
+이렇게 해두면 assertEquals(new Info("A", 10), new Info("A", 10))이 성공하게 됩니다. (주소가 달라도 내용은 같으니까!)
+
+> void sharedContextHolder() throws InterruptedException {                                                                                    
+Thread thread1 = new Thread(()->{                                                                                                   
+//TODO#107 thread내에서 context에 counter 값을 10으로 설정 합니다.                                                              
+Context context = ContextHolder.getApplicationContext();                                                                        
+context.setAttribute("counter", 10);                                                                                            
+});
+
+           thread1.start();                                                                                                                    
+           thread1.join();                                                                                                                     
+                                                                                                                                               
+           Thread thread2 = new Thread(()->{                                                                                                   
+               //TODO#108 thread내에서 context에 counter = counter+1 후  context에 재 할당 합니다.                                             
+               Context context = ContextHolder.getApplicationContext();                                                                        
+               int counter = (int) context.getAttribute("counter");                                                                            
+               counter = counter + 1;                                                                                                          
+               context.setAttribute("counter", counter);                                                                                       
+           }); 여기서 ConcurrentMap을 썼기에 스레드1이 먼저 10 저장하고 그다음 스레드2가 1를 늘리는 동기화가 일어난거지?                       
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+Responding with gemini-3-pro-preview
+✦ 아니요, 절반만 맞습니다.
+
+
+이 코드에서 thread1이 먼저 실행되고, 그다음에 thread2가 실행된 이유는 ConcurrentMap 덕분이 아니라 `thread1.join()` 덕분입니다.
+
+1. 실행 순서 제어 (join())
+
+
+1 thread1.start();
+2 thread1.join(); // ★★★ 여기서 thread1이 끝날 때까지 메인 스레드가 멈춰 기다림! ★★★
+* 이 join() 때문에 thread1이 counter에 10을 저장하는 작업을 완전히 끝낼 때까지 thread2는 태어나지도 못합니다.
+* 즉, 완벽한 순차 실행(Serial Execution)이 보장된 상태입니다. 동시성(Concurrency) 상황이 아닙니다.
+
+
+2. ConcurrentMap의 역할
+* 만약 thread1.join()을 지우고 thread1.start(); thread2.start();를 했다면?
+    * 두 스레드가 진짜로 동시에 달립니다.
+    * 이때 ConcurrentMap은 "동시에 `put`을 해도 에러가 안 나고 데이터가 깨지지 않게" 해주는 역할만 합니다.
+    * 하지만 thread2가 thread1이 넣은 10을 읽어서 +1을 할 수 있을지는 보장 못 합니다. (타이밍 문제: Race Condition)
+        * 운 나쁘면 thread2가 먼저 실행돼서 counter가 없다고 에러 날 수도 있고,
+        * thread1이 넣자마자 thread2가 읽을 수도 있습니다.
+
+
+결론
+지금 테스트가 성공하고 10 -> 11로 예쁘게 증가한 이유는 `join()`을 써서 스레드들을 한 줄로 줄 세워서 실행시켰기 때문입니다. ConcurrentMap은
+그저 묵묵히 데이터를 받아줬을 뿐, 순서를 제어해주진 않았습니다.
+
+
