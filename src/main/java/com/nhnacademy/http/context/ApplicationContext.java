@@ -30,16 +30,16 @@ public class ApplicationContext  implements Context {
 
     @Override
     public void setAttribute(String name, Object object) {
-
+        objectMap.put(name, object);
     }
 
     @Override
     public void removeAttribute(String name) {
-
+        objectMap.remove(name);
     }
 
     @Override
     public Object getAttribute(String name) {
-        return null;
+        return objectMap.get(name);
     }
 }
