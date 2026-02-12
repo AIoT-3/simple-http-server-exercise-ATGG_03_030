@@ -16,6 +16,8 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.io.*;
 import java.net.Socket;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -24,7 +26,7 @@ import java.util.Objects;
 public class HttpRequestImpl implements HttpRequest {
 
     private final Socket client;
-
+    private int contentLength = 0;
     private final Map<String,Object> headerMap = new HashMap<>();
     private final Map<String,Object> attributeMap = new HashMap<>();
     private final static String KEY_HTTP_METHOD = "HTTP-METHOD";
@@ -49,6 +51,11 @@ public class HttpRequestImpl implements HttpRequest {
                 if (isFirstLine(line)) {
                     parseHttpRequestInfo(line);
                 }else if (isEndLine(line)){
+                    if(this.contentLength > 0) {
+                        char[] bodyChars = new char[contentLength];
+                        bufferedReader.read(bodyChars, 0, contentLength);
+                        parseBody(new String(bodyChars));
+                    }
                     break;
                 }else{
                     parseHeader(line);
@@ -58,7 +65,9 @@ public class HttpRequestImpl implements HttpRequest {
             throw new RuntimeException(ex);
         }
 
+
     }
+
     @Override
     public String getMethod() {
         return String.valueOf(headerMap.get(KEY_HTTP_METHOD));
@@ -75,7 +84,27 @@ public class HttpRequestImpl implements HttpRequest {
 
     @Override
     public String getHeader(String name) {
-        return String.valueOf(headerMap.get(name));
+
+        switch (name.toLowerCase()) {
+            case "charset" -> {
+                String content = (String) headerMap.get("Content-Type"); // application/x-www-form-urlencoded; charset=UTF-8%s
+                if (content != null && content.contains("charset")) {
+                    int charsetIndex = content.indexOf("charset");
+                    String charset = content.substring(charsetIndex);
+                    String[] value = charset.split("="); // [charset, UTF-8]
+                    if (value.length > 1) {
+                        return value[1].trim();
+                    }
+                }
+            }
+            default -> {
+                String value = (String) headerMap.get(name);
+                if (value != null) {
+                    return value;
+                }
+            }
+        }
+        return null;
     }
     @Override
     public void setAttribute(String name, Object o) {
@@ -112,13 +141,17 @@ public class HttpRequestImpl implements HttpRequest {
         if(Objects.nonNull(key) && key.length()>0) {
             headerMap.put(key, value);
         }
+
+        if(key.equals("Content-Length")) {
+            contentLength = Integer.parseInt(value);
+        }
     }
 
     private void parseHttpRequestInfo(String s) {
-        String arr[] = s.split(" ");
+        String arr[] = s.split(" "); // ["POST" "/register.html" "HTTP/1.1"]
         //http method parse
         if (arr.length > 0) {
-            headerMap.put(KEY_HTTP_METHOD, s.split(" ")[0]);
+            headerMap.put(KEY_HTTP_METHOD, s.split(" ")[0]); //POST
         }
         //query parameter parse
         if (arr.length > 2) {
@@ -129,7 +162,7 @@ public class HttpRequestImpl implements HttpRequest {
             if(questionIndex>0){
                 httpRequestPath = arr[1].substring(0, questionIndex);
             }else{
-                httpRequestPath = arr[1];
+                httpRequestPath = arr[1]; // "/register.html"
             }
 
             String queryString = arr[1].substring(questionIndex + 1, arr[1].length());
@@ -150,6 +183,22 @@ public class HttpRequestImpl implements HttpRequest {
             //queryMap 설정
             headerMap.put(KEY_QUERY_PARAM_MAP, queryMap);
         }
+    }
+
+    private void parseBody(String line) {
+        Map<String, String> queryMap = (Map<String, String>) headerMap.get(KEY_QUERY_PARAM_MAP);
+        if(queryMap == null) {
+            queryMap = new HashMap<>();
+        }
+        String[] bodyInfo = line.split("&"); // [ userId=marco userPassword=12345 userEemail=marco@nhnacademy.com ]
+        for(String eachInfo : bodyInfo) {
+            String[] keyValue = eachInfo.split("="); // [userId, marco]
+            String key = keyValue[0].trim();
+            String value = URLDecoder.decode(keyValue[1].trim(), StandardCharsets.UTF_8);
+            log.debug("key:{},value={}", key, value);
+            queryMap.put(key, value);
+        }
+        headerMap.put(KEY_QUERY_PARAM_MAP, queryMap);
     }
 
 }
