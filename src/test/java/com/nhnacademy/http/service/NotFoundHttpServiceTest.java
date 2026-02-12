@@ -25,6 +25,8 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 @Slf4j
 class NotFoundHttpServiceTest {
 
@@ -68,7 +70,8 @@ class NotFoundHttpServiceTest {
 
         //TODO#105- response 검증, httpStatuscode: 404, description: Not Found 검증 합니다.
         Assertions.assertAll(
-
+                () -> assertTrue(response.contains("404")),
+                () -> assertTrue(response.contains("Not Found"))
         );
     }
 }

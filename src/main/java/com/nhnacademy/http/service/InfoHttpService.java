@@ -41,12 +41,17 @@ public class InfoHttpService implements HttpService {
         // body-설정
         String responseBody = null;
 
+        try {
+            responseBody = ResponseUtils.tryGetBodyFromFile(httpRequest.getRequestURI());
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
 
 
-        String id =  null;
-        String name= null;
+        String id = httpRequest.getParameter("id");
+        String name = httpRequest.getParameter("name");
         name = URLDecoder.decode(name, StandardCharsets.UTF_8);
-        String age = null;
+        String age = httpRequest.getParameter("age");;
 
         log.debug("id:{}",id);
         log.debug("name:{}",name);
@@ -57,11 +62,15 @@ public class InfoHttpService implements HttpService {
         responseBody = responseBody.replace("${age}",age);
 
         //Header-설정
-        String responseHeader = null;
+        String responseHeader = ResponseUtils.createResponseHeader(ResponseUtils.HttpStatus.OK.getCode(), "UTF-8", responseBody.length());
 
         //PrintWriter를 이용한 응답
-        try(PrintWriter bufferedWriter = null;){
-
+        try(PrintWriter bufferedWriter = httpResponse.getWriter()){
+            bufferedWriter.write(responseHeader);
+            bufferedWriter.write(responseBody);
+            bufferedWriter.flush();
+            log.debug("header:{}", responseHeader.toString());
+            log.debug("body:{}", responseBody.toString());
         } catch (Exception e) {
             throw new RuntimeException(e);
         }

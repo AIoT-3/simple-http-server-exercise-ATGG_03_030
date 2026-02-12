@@ -59,12 +59,37 @@ public class HttpJob implements Executable {
             - ex3) /info.html -> InfoHttpService 객체를 httpService에 할당 합니다.
         */
 
+        String uri = httpRequest.getRequestURI();
+
+        switch (uri) {
+            case "/index.html" -> { // 리비전과 비교
+                httpService = new IndexHttpService();
+            }
+
+            case "/info.html" -> {
+                httpService = new InfoHttpService();
+            }
+
+            default -> {
+                httpService = new NotFoundHttpService();
+            }
+        }
 
         //TODO#7 httpService.service() 호출 합니다. 호출시 예외 Method Not Allowd 관련 Exception이 발생하면 httpService에 MethodNotAllowdService 객체를 생성해서 할당 합니다.
-
+        try {
+            httpService.service(httpRequest, httpResponse);
+        } catch (Exception e) {
+            httpService = new MethodNotAllowedService();
+            httpService.service(httpRequest, httpResponse);
+        }
 
         //TODO#8 client 연결을 종료 합니다.
-
-
+        try {
+            if (Objects.nonNull(client) && client.isConnected()) {
+                client.close();
+            }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 }

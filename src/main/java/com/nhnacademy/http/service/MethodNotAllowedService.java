@@ -34,14 +34,22 @@ public class MethodNotAllowedService implements HttpService{
     public void service(HttpRequest httpRequest, HttpResponse httpResponse) {
         //Body-설정
         String responseBody = null;
-
+        try {
+            responseBody = ResponseUtils.tryGetBodyFromFile(ResponseUtils.DEFAULT_405); //
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
 
         //Header-설정
-        String responseHeader = null;
+        String responseHeader = ResponseUtils.createResponseHeader(ResponseUtils.HttpStatus.METHOD_NOT_ALLOWED.getCode(), "UTF-8", responseBody.length());
 
         //PrintWriter 응답
-        try(PrintWriter bufferedWriter = null;){
-
+        try(PrintWriter bufferedWriter = httpResponse.getWriter();){
+            bufferedWriter.write(responseHeader);
+            bufferedWriter.write(responseBody);
+            bufferedWriter.flush();
+            log.debug("header:{}", responseHeader.toString());
+            log.debug("body:{}", responseBody.toString());
         } catch (Exception e) {
             throw new RuntimeException(e);
         }

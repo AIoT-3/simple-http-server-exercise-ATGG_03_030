@@ -28,6 +28,8 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 @Slf4j
 class MethodNotAllowedServiceTest {
     HttpService httpService;
@@ -71,7 +73,8 @@ class MethodNotAllowedServiceTest {
         //TODO#106- response 검증, httpStatuscode: 405, description: Method Not Allowed 검증 합니다.
 
         Assertions.assertAll(
-
+                () -> assertTrue(response.contains("405")),
+                () -> assertTrue(response.contains("Method Not Allowed"))
         );
     }
 }
