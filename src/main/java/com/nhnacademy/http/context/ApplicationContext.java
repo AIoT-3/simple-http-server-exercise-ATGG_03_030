@@ -24,22 +24,41 @@ public class ApplicationContext  implements Context {
     ConcurrentMap<String, Object> objectMap;
 
     public ApplicationContext() {
-        this.objectMap = null;
+        this.objectMap = new ConcurrentHashMap<>();
     }
 
 
     @Override
     public void setAttribute(String name, Object object) {
+        nameCheck(name);
+        valueCheck(object);
         objectMap.put(name, object);
     }
 
     @Override
     public void removeAttribute(String name) {
+        nameCheck(name);
         objectMap.remove(name);
     }
 
     @Override
     public Object getAttribute(String name) {
-        return objectMap.get(name);
+        nameCheck(name);
+        Object object =  objectMap.get(name);
+        if (Objects.isNull(object)) {
+            throw new ObjectNotFoundException(String.format("objectMap에 {%s}를 가진 값이 없습니다.", name));
+        }
+        return object;
+    }
+
+    private void nameCheck(String name) {
+        if(Objects.isNull(name) || name.length() == 0) {
+            throw new IllegalArgumentException("name is null");
+        }
+    }
+    private void valueCheck(Object o) {
+        if(Objects.isNull(o)) {
+            throw new IllegalArgumentException("object is null");
+        }
     }
 }
